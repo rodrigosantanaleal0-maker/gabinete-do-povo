@@ -366,11 +366,11 @@ function shBairro(b){
 function shNovo(){openSheet(`<div class="h1" style="font-size:34px;margin-bottom:18px">Novo <em>paciente.</em></div>${formHTML()}`);bindForm(document.getElementById("sheetBody"),np=>{if(np){renderSoft();shPac(np.id)}else closeSheet()})}
 function shPerfil(){
   openSheet(`<div style="display:flex;gap:14px;align-items:center;margin:6px 0 20px">${av(ME.nome,ME.id,"lg")}<div><div style="font-size:24px;font-weight:800">${esc(ME.nome)}</div><div style="color:var(--tx2)">${ME.papel=="admin"?"Administrador · vê todos os bairros":"Acesso do bairro "+esc(ME.bairro)}</div></div></div>
-  <div class="h2">Trocar senha</div>
-  <form id="pwf" class="form" style="grid-template-columns:1fr" novalidate><div class="fld"><label>Nova senha (mínimo 8 caracteres)</label><input id="npw" type="password" autocomplete="new-password"><div class="hint"></div></div><button class="btn sec full" type="submit">Salvar nova senha</button></form>
+  ${ME.papel=="admin"?`<div class="h2">Trocar senha</div>
+  <form id="pwf" class="form" style="grid-template-columns:1fr" novalidate><div class="fld"><label>Nova senha (mínimo 8 caracteres)</label><input id="npw" type="password" autocomplete="new-password"><div class="hint"></div></div><button class="btn sec full" type="submit">Salvar nova senha</button></form>`:""}
   <button class="btn full sec mt2" data-act="sair" style="color:#ff453a">Sair</button>
   <p class="foot" style="text-align:left">Cada bairro só vê e cadastra os próprios pacientes. O administrador vê tudo. Toda ação fica registrada com data, hora e autor. Não compartilhe sua senha.</p>`);
-  document.getElementById("pwf").onsubmit=async e=>{e.preventDefault();const v=document.getElementById("npw").value;if(v.length<8){toast("Use pelo menos 8 caracteres",false);return}
+  const pwf=document.getElementById("pwf");if(pwf)pwf.onsubmit=async e=>{e.preventDefault();const v=document.getElementById("npw").value;if(v.length<8){toast("Use pelo menos 8 caracteres",false);return}
     const{error}=await sb.auth.updateUser({password:v});if(error){toast("Não foi possível trocar a senha",false);return}toast("Senha alterada");closeSheet()};
 }
 function openSheet(html){const s=document.getElementById("sheet");document.getElementById("sheetBody").innerHTML=html;s.querySelector(".sheet-panel").scrollTop=0;s.classList.add("open");document.body.style.overflow="hidden";animate(s)}
@@ -413,16 +413,18 @@ function renderLogin(msg=""){
   <p class="hero-s">Cadastro de pacientes por bairro: cirurgias, exames e consultas. Acompanhe a fila e tudo o que cada bairro fez, em tempo real.</p>
   <form class="login-box" id="lf" novalidate>
     <div class="fld"><label>Entrar como</label><select id="lu"><option value="admin">Administrador</option>${BAIRROS.map(b=>`<option value="${esc(b.slug)}">Bairro ${esc(b.nome)}</option>`).join("")}</select></div>
-    <div class="fld"><label>Senha</label><input id="lp" type="password" autocomplete="current-password" placeholder="Digite a senha"></div>
+    <div class="fld" id="lpBox"><label>Senha do administrador</label><input id="lp" type="password" autocomplete="current-password" placeholder="Digite a senha"></div>
     <div class="err-msg" id="lerr">${esc(msg)}</div>
     <button class="btn full" type="submit" id="lb">Entrar</button>
   </form>
   <p class="demo-note">Acesso restrito. Dados de saúde protegidos conforme a LGPD.<br>Desenvolvido por RS Fintech</p>`;
   try{const last=localStorage.getItem("gp_last");if(last)document.getElementById("lu").value=last}catch(e){}
+  const lu=document.getElementById("lu"),lpBox=document.getElementById("lpBox");const tog=()=>{lpBox.style.display=lu.value=="admin"?"":"none";document.getElementById("lerr").textContent=""};lu.onchange=tog;tog();
   document.getElementById("lf").onsubmit=async e=>{e.preventDefault();const u=document.getElementById("lu").value,p=document.getElementById("lp").value,b=document.getElementById("lb"),er=document.getElementById("lerr");
-    if(!p){er.textContent="Digite a senha";return}
+    const adm=u=="admin";
+    if(adm&&!p){er.textContent="Digite a senha";return}
     b.disabled=true;b.textContent="Entrando…";er.textContent="";
-    const{error}=await sb.auth.signInWithPassword({email:u+MAIL,password:p});
+    const{error}=await sb.auth.signInWithPassword({email:u+MAIL,password:adm?p:"gp-"+u+"-acesso-bairro"});
     if(error){b.disabled=false;b.textContent="Entrar";er.textContent=error.message.includes("Invalid")?"Senha incorreta":"Erro ao entrar. Tente novamente.";return}
     try{localStorage.setItem("gp_last",u)}catch(e){}
     boot();
